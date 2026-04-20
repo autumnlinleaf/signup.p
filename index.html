@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>課程報名管理系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f1f5f9; }
+        .course-card-a { border-top: 6px solid #3b82f6; }
+        .course-card-b { border-top: 6px solid #8b5cf6; }
+        .status-badge { padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: bold; }
+        .paid { background-color: #dcfce7; color: #166534; }
+        .unpaid { background-color: #fee2e2; color: #991b1b; }
+        .loading-spin { border: 2px solid #e2e8f0; border-top: 2px solid #3b82f6; border-radius: 50%; width: 16px; height: 16px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8 border border-slate-200">
+            <h1 class="text-2xl font-bold text-center text-slate-800 mb-6 flex items-center justify-center gap-2">
+                🚀 課程報名系統
+            </h1>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-100 space-y-4">
+                    <h3 class="font-bold text-slate-700 border-b pb-2">📢 當前剩餘名額</h3>
+                    <div class="flex justify-between items-center">
+                        <span class="text-blue-700 font-medium">A 思考課：</span>
+                        <span id="rem-A" class="px-3 py-1 bg-blue-100 text-blue-800 rounded-lg font-bold text-lg">計算中</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-purple-700 font-medium">B 創意課：</span>
+                        <span id="rem-B" class="px-3 py-1 bg-purple-100 text-purple-800 rounded-lg font-bold text-lg">計算中</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2">* 每班滿額 5 人，超出後自動轉候補</p>
+                </div>
+
+                <form id="regForm" class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">選擇課程</label>
+                        <select id="course" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
+                            <option value="A思考課">A思考課</option>
+                            <option value="B創意課">B創意課</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">學生姓名</label>
+                        <input type="text" id="name" placeholder="請輸入姓名" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">年級</label>
+                        <input type="text" id="grade" placeholder="例如：小四" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">家長 Line 暱稱</label>
+                        <input type="text" id="lineId" placeholder="方便老師核對身分" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
+                    </div>
+                    <button type="submit" id="btn" class="md:col-span-2 bg-slate-800 text-white py-3 rounded-lg font-bold hover:bg-slate-700 transition shadow-lg">
+                        送出報名
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-white rounded-xl shadow-md p-5 course-card-a">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-blue-800">📘 A 思考課</h2>
+                    <span id="stat-A" class="text-sm font-medium text-slate-500">統計中...</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                            <tr>
+                                <th class="p-3">狀態</th>
+                                <th class="p-3">學生 (年級)</th>
+                                <th class="p-3">家長Line</th>
+                                <th class="p-3">繳費</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-A" class="text-sm divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md p-5 course-card-b">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-purple-800">🎨 B 創意課</h2>
+                    <span id="stat-B" class="text-sm font-medium text-slate-500">統計中...</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                            <tr>
+                                <th class="p-3">狀態</th>
+                                <th class="p-3">學生 (年級)</th>
+                                <th class="p-3">家長Line</th>
+                                <th class="p-3">繳費</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-B" class="text-sm divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbzdHJDDhnCYii4cAFsa-Nr8SLa_BX6JMBQ1XbvYb2xp_VL9MVY3MO-8iclEpirQhxMTRA/exec";
+        const LIMIT = 5;
+
+        async function loadData() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                renderUI(data);
+            } catch (e) {
+                console.error("資料載入失敗", e);
+            }
+        }
+
+        function renderUI(data) {
+            const listA = document.getElementById('list-A');
+            const listB = document.getElementById('list-B');
+            listA.innerHTML = '';
+            listB.innerHTML = '';
+
+            let counts = { 'A思考課': 0, 'B創意課': 0 };
+
+            data.forEach(row => {
+                const [time, course, name, grade, lineId, payStatus] = row;
+                if (!counts.hasOwnProperty(course)) return;
+
+                counts[course]++;
+                const isWait = counts[course] > LIMIT;
+                const payClass = payStatus === '已繳費' ? 'paid' : 'unpaid';
+                
+                const tr = `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3">
+                            <span class="${isWait ? 'text-red-500' : 'text-emerald-600'} font-bold">
+                                ${isWait ? '● 候補' + (counts[course]-LIMIT) : '● 正式'}
+                            </span>
+                        </td>
+                        <td class="p-3 font-medium text-slate-700">${name} <span class="text-slate-400 text-xs">(${grade})</span></td>
+                        <td class="p-3 text-slate-600">${lineId}</td>
+                        <td class="p-3"><span class="status-badge ${payClass}">${payStatus || '待核'}</span></td>
+                    </tr>
+                `;
+
+                if (course === 'A思考課') listA.innerHTML += tr;
+                else listB.innerHTML += tr;
+            });
+
+            // 更新名額統計
+            document.getElementById('stat-A').innerText = `已報名：${counts['A思考課']} 人`;
+            document.getElementById('stat-B').innerText = `已報名：${counts['B創意課']} 人`;
+            document.getElementById('rem-A').innerText = Math.max(0, LIMIT - counts['A思考課']) + " 名";
+            document.getElementById('rem-B').innerText = Math.max(0, LIMIT - counts['B創意課']) + " 名";
+        }
+
+        document.getElementById('regForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-spin"></span> 處理中...';
+
+            const payload = {
+                course: document.getElementById('course').value,
+                name: document.getElementById('name').value,
+                grade: document.getElementById('grade').value,
+                lineId: document.getElementById('lineId').value
+            };
+
+            try {
+                await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                alert('報名完成！');
+                document.getElementById('regForm').reset();
+                loadData();
+            } catch (err) {
+                alert('系統繁忙，請稍後再試');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '送出報名';
+            }
+        };
+
+        // 自動載入
+        loadData();
+    </script>
+</body>
+</html>
